@@ -1,0 +1,14 @@
+export const LAYOUT_ITEMS = [
+  {
+    label: "Dashboard",
+    key: "/",
+  },
+  {
+    label: "Program Kerja",
+    key: "/WorkProgram",
+  },
+  {
+    label: "Uraian Tugas",
+    key: "/JobDesc",
+  },
+];
