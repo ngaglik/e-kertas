@@ -11,4 +11,8 @@ export const LAYOUT_ITEMS = [
     label: "Uraian Tugas",
     key: "/JobDesc",
   },
+  {
+    label: "Pelaksanaan Tugas",
+    key: "/TaskExecution",
+  },
 ];
