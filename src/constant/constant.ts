@@ -4,6 +4,10 @@ export const LAYOUT_ITEMS = [
     key: "/",
   },
   {
+    label: "Pengorganisasian",
+    key: "/OrganizationGuideline",
+  },
+  {
     label: "Program Kerja",
     key: "/WorkProgram",
   },

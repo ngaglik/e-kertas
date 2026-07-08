@@ -1,7 +1,9 @@
 <template>
     <h3>Pelaksanaan Tugas</h3>
     <div class="task-panel">
-        <n-button type="primary" @click="openAddModal">Tambah Tugas</n-button>
+        <n-button type="primary" @click="openAddModal"
+            >Tambah Pelaksanaan Tugas</n-button
+        >
         <n-form inline :model="filter" :show-feedback="false">
             <n-form-item label="Tahun">
                 <n-select
@@ -57,114 +59,6 @@
                         label-width="160"
                         label-placement="left"
                     >
-                        <!-- ── Informasi Tugas ────────────────────────────── -->
-                        <n-divider
-                            title-placement="left"
-                            style="margin: 0 0 14px"
-                        >
-                            <n-text depth="3" style="font-size: 12px">
-                                Informasi Tugas
-                            </n-text>
-                        </n-divider>
-                        <n-form-item label="Program kerja">
-                            <n-select
-                                v-model:value="formData.program_id"
-                                :options="wprOptions"
-                                :loading="wprLoading"
-                                filterable
-                                clearable
-                                style="width: 100%"
-                                placeholder="-pilih-"
-                            />
-                        </n-form-item>
-                        <n-form-item label="Nama Tugas" :required="true">
-                            <n-input
-                                v-model:value="formData.name"
-                                placeholder="Nama tugas"
-                            />
-                        </n-form-item>
-
-                        <n-grid :cols="2" :x-gap="16">
-                            <n-form-item-gi label="Tanggal Mulai">
-                                <input
-                                    type="date"
-                                    v-model="formData.tanggal_mulai"
-                                    class="date-input"
-                                />
-                            </n-form-item-gi>
-                            <n-form-item-gi label="Tanggal Selesai">
-                                <input
-                                    type="date"
-                                    v-model="formData.tanggal_selesai"
-                                    class="date-input"
-                                />
-                            </n-form-item-gi>
-                        </n-grid>
-                        <n-form-item label="Pelaksana">
-                            <n-select
-                                v-model:value="formData.person_assigned"
-                                :options="employeeOptions"
-                                :loading="employeeSearchLoading"
-                                multiple
-                                filterable
-                                remote
-                                clearable
-                                placeholder="Cari nama pegawai (min. 2 karakter)"
-                                @search="searchEmployees"
-                            />
-                        </n-form-item>
-                        <!-- ── Perencanaan ────────────────────────────────── -->
-                        <n-divider
-                            title-placement="left"
-                            style="margin: 16px 0 14px"
-                        >
-                            <n-text depth="3" style="font-size: 12px">
-                                Perencanaan
-                            </n-text>
-                        </n-divider>
-
-                        <n-grid :cols="3" :x-gap="16">
-                            <n-form-item-gi label="Prioritas">
-                                <n-select
-                                    v-model:value="formData.priority"
-                                    :options="PRIORITY_OPTIONS"
-                                    clearable
-                                    placeholder="Pilih prioritas"
-                                    style="width: 100%"
-                                />
-                            </n-form-item-gi>
-                            <n-form-item-gi label="Status">
-                                <n-select
-                                    v-model:value="formData.status"
-                                    :options="STATUS_OPTIONS"
-                                    clearable
-                                    placeholder="Pilih status"
-                                    style="width: 100%"
-                                />
-                            </n-form-item-gi>
-                            <n-form-item-gi label="Progress (%)">
-                                <n-input-number
-                                    v-model:value="formData.progress"
-                                    :min="0"
-                                    :max="100"
-                                    :show-button="false"
-                                    placeholder="0"
-                                    style="width: 100%"
-                                >
-                                    <template #suffix>%</template>
-                                </n-input-number>
-                            </n-form-item-gi>
-                        </n-grid>
-
-                        <n-form-item label="Catatan">
-                            <n-input
-                                v-model:value="formData.notes"
-                                type="textarea"
-                                :autosize="{ minRows: 2, maxRows: 4 }"
-                                placeholder="Catatan tambahan (opsional)"
-                            />
-                        </n-form-item>
-
                         <!-- ── Capaian & Evaluasi ─────────────────────────── -->
                         <n-divider
                             title-placement="left"

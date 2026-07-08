@@ -1,7 +1,9 @@
 <template>
     <h3>Uraian Tugas</h3>
     <div class="task-panel">
-        <n-button type="primary" @click="openAddModal">Tambah Tugas</n-button>
+        <n-button type="primary" @click="openAddModal"
+            >Tambah Uraian Tugas</n-button
+        >
         <n-form inline :model="filter" :show-feedback="false">
             <n-form-item label="Tahun">
                 <n-select

@@ -1,6 +1,8 @@
 <template>
     <div class="task-panel">
-        <n-button type="primary" @click="openAddModal">Tambah Tugas</n-button>
+        <n-button type="primary" @click="openAddModal"
+            >Tambah Uraian Tugas</n-button
+        >
         <n-config-provider :theme-overrides="themeOverrides">
             <n-data-table
                 :columns="columns"
@@ -25,7 +27,11 @@
             <template #header>
                 <div class="modal-header">
                     <span class="modal-title">
-                        {{ isEditMode ? "✏️ Edit Tugas" : "➕ Tambah Tugas" }}
+                        {{
+                            isEditMode
+                                ? "✏️ Edit Uraian Tugas"
+                                : "➕ Tambah Uraian Tugas"
+                        }}
                     </span>
                     <n-button
                         text

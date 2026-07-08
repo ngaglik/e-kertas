@@ -1,4 +1,12 @@
-import { defineComponent, ref, h, computed, nextTick, onMounted } from "vue";
+import {
+  defineComponent,
+  ref,
+  h,
+  computed,
+  nextTick,
+  onMounted,
+  watch,
+} from "vue";
 import {
   NTooltip,
   NAvatar,
@@ -27,7 +35,7 @@ type TaskItem = {
   notes: string | null;
   sort_order: number | null;
   person_assigned?: number[];
-  person_responsible_name?: string[] | null;
+  person_assigned_name?: string[] | null;
 };
 
 type Attachment = {
@@ -87,7 +95,7 @@ type WprOption = {
 };
 
 export default defineComponent({
-  name: "JobDesc",
+  name: "TaskExecution",
   setup() {
     const message = useMessage();
 
@@ -131,7 +139,7 @@ export default defineComponent({
     // ── Empty form factory ────────────────────────────────────────────────────
     const emptyForm = (): TaskItem => ({
       id: 0,
-      // program_id: props.programId,
+      program_id: null,
       name: "",
       tanggal_mulai: null,
       tanggal_selesai: null,
@@ -153,8 +161,9 @@ export default defineComponent({
     const reload = async () => {
       loading.value = true;
       try {
+        const yearParam = filter.value.year ? `&year=${filter.value.year}` : "";
         const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/tasks?employee_id=${employeeId}`,
+          `${Config.UrlBackend}/api/perf/work-program/tasks?employee_id=${employeeId}${yearParam}`,
           { method: "GET" },
         )) as Response | void;
         if (!res) throw new Error("Unauthorized");
@@ -342,7 +351,7 @@ export default defineComponent({
       currentEditingTaskId.value = row.id;
       // preload selected into options (dummy label)
       employeeOptions.value = [
-        ...(row.person_assigned_name ?? []).map((name, i) => ({
+        ...(row.person_assigned_name ?? []).map((name: string, i: number) => ({
           label: name,
           value: row.person_assigned?.[i] ?? 0,
         })),
@@ -380,7 +389,7 @@ export default defineComponent({
           person_assigned: formData.value.person_assigned ?? [],
           ...(!isEditMode.value && {
             created_by: employeeId,
-            program_id: formData.program_id,
+            program_id: formData.value.program_id,
           }),
         };
 
@@ -596,6 +605,15 @@ export default defineComponent({
           ]),
       },
     ];
+
+    // Reload saat tahun filter berubah
+    watch(
+      () => filter.value.year,
+      () => {
+        loadOptionWorkPrograms();
+        void reload();
+      },
+    );
 
     onMounted(() => {
       loadOptionWorkPrograms();

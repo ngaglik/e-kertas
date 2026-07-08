@@ -137,6 +137,7 @@ export default defineComponent({
         if (filter.value.q) params.set("q", filter.value.q);
         if (filter.value.organizationId)
           params.set("orgId", filter.value.organizationId);
+        params.set("categoryId", "2");
 
         const res = (await apiFetch(
           `${Config.UrlBackend}/api/perf/work-program?${params.toString()}`,
@@ -308,7 +309,9 @@ export default defineComponent({
                 {
                   size: "small",
                   type: "primary",
-                  title: isExpanded ? "Sembunyikan tugas" : "Tampilkan tugas",
+                  title: isExpanded
+                    ? "Sembunyikan uraian tugas"
+                    : "Tampilkan uraian tugas",
                   onClick: () => {
                     if (isExpanded) {
                       expandedRowKeys.value = expandedRowKeys.value.filter(
@@ -321,7 +324,9 @@ export default defineComponent({
                 },
                 {
                   default: () =>
-                    isExpanded ? "▲ Sembunyikan tugas" : "▼ Tampilkan tugas",
+                    isExpanded
+                      ? "▲ Sembunyikan uraian tugas"
+                      : "▼ Tampilkan uraian tugas",
                 },
               ),
               h(
