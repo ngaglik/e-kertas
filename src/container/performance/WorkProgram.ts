@@ -3,7 +3,7 @@ import { useMessage, NButton } from "naive-ui";
 import { apiFetch } from "@/services/apiClient";
 import { Config } from "@/constant/config";
 import { getAuthData } from "@/services/authService";
-import TaskPanel from "./TaskPanel.vue";
+import ActivityList from "./ActivityList.vue";
 
 type WorkProgram = {
   id: number;
@@ -115,8 +115,8 @@ export default defineComponent({
     // ── Expand rows ──────────────────────────────────────────────────────────
     const expandedRowKeys = ref<(string | number)[]>([]);
 
-    // Map programId -> TaskPanel component proxy
-    const taskPanelRefs = new Map<number, any>();
+    // Map programId -> ActivityList component proxy
+    const activityListRefs = new Map<number, any>();
 
     // ── Year options ─────────────────────────────────────────────────────────
     const yearOptions = computed(() => {
@@ -261,13 +261,13 @@ export default defineComponent({
         expandable: () => true,
         renderExpand: (row: WorkProgram) => {
           const id = Number(row.id);
-          return h(TaskPanel, {
+          return h(ActivityList, {
             programId: id,
             onVnodeMounted: (vnode: any) => {
-              taskPanelRefs.set(id, vnode.component?.proxy);
+              activityListRefs.set(id, vnode.component?.proxy);
             },
             onVnodeBeforeUnmount: () => {
-              taskPanelRefs.delete(id);
+              activityListRefs.delete(id);
             },
           });
         },
@@ -310,8 +310,8 @@ export default defineComponent({
                   size: "small",
                   type: "primary",
                   title: isExpanded
-                    ? "Sembunyikan uraian tugas"
-                    : "Tampilkan uraian tugas",
+                    ? "Sembunyikan kegiatan"
+                    : "Tampilkan kegiatan",
                   onClick: () => {
                     if (isExpanded) {
                       expandedRowKeys.value = expandedRowKeys.value.filter(
@@ -325,8 +325,8 @@ export default defineComponent({
                 {
                   default: () =>
                     isExpanded
-                      ? "▲ Sembunyikan uraian tugas"
-                      : "▼ Tampilkan uraian tugas",
+                      ? "▲ Sembunyikan kegiatan"
+                        : "▼ Tampilkan kegiatan",
                 },
               ),
               h(

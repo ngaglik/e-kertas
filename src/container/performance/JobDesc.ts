@@ -1,69 +1,40 @@
-import { defineComponent, ref, h, computed, nextTick, onMounted } from "vue";
-import {
-  NTooltip,
-  NAvatar,
-  useMessage,
-  NButton,
-  NTag,
-  NProgress,
-} from "naive-ui";
+import { defineComponent, ref, h, computed, onMounted } from "vue";
+import { useMessage, NButton, NTag } from "naive-ui";
 import { apiFetch } from "@/services/apiClient";
-import { getAuthData, logout } from "@/services/authService";
 import { Config } from "@/constant/config";
+import TaskPanel from "./TaskPanel.vue";
 
-type TaskItem = {
+type ActivityItem = {
   id: number;
-  program_id: number | null;
+  program_id: number;
   name: string | null;
+  description: string | null;
+  target: number | null;
+  satuan: string | null;
   tanggal_mulai: string | null;
   tanggal_selesai: string | null;
-  achievement: string | null;
-  interpretation: string | null;
-  analysis: string | null;
-  followup_plan: string | null;
-  priority: string | null; // 'high' | 'medium' | 'low'
-  status: string | null; // 'planned' | 'on_progress' | 'done' | 'postponed'
-  progress: number | null; // 0–100
-  notes: string | null;
+  status: string | null;
   sort_order: number | null;
-  person_assigned?: number[];
-  person_responsible_name?: string[] | null;
+  program_name?: string | null;
 };
 
-type Attachment = {
-  id: number;
-  taskId: number;
-  fileName: string;
-  url: string;
-  uploadedAt: string | null;
+type ProgramOption = {
+  label: string;
+  value: number;
 };
 
-export const PRIORITY_OPTIONS = [
-  { label: "🔴 Tinggi", value: "high" },
-  { label: "🟡 Sedang", value: "medium" },
-  { label: "🟢 Rendah", value: "low" },
-];
-
-export const STATUS_OPTIONS = [
+const STATUS_OPTIONS = [
   { label: "Direncanakan", value: "planned" },
   { label: "Sedang Berjalan", value: "on_progress" },
   { label: "Selesai", value: "done" },
   { label: "Ditunda", value: "postponed" },
 ];
 
-const PRIORITY_TYPE: Record<
-  string,
-  "error" | "warning" | "success" | "default"
-> = {
-  high: "error",
-  medium: "warning",
-  low: "success",
-};
-
-const PRIORITY_LABEL: Record<string, string> = {
-  high: "Tinggi",
-  medium: "Sedang",
-  low: "Rendah",
+const STATUS_LABEL: Record<string, string> = {
+  planned: "Direncanakan",
+  on_progress: "Berjalan",
+  done: "Selesai",
+  postponed: "Ditunda",
 };
 
 const STATUS_TYPE: Record<string, "default" | "info" | "success" | "warning"> =
@@ -74,319 +45,135 @@ const STATUS_TYPE: Record<string, "default" | "info" | "success" | "warning"> =
     postponed: "warning",
   };
 
-const STATUS_LABEL: Record<string, string> = {
-  planned: "Direncanakan",
-  on_progress: "Berjalan",
-  done: "Selesai",
-  postponed: "Ditunda",
-};
-
-type WprOption = {
-  label: string;
-  value: string;
-};
-
 export default defineComponent({
-  name: "JobDesc",
   setup() {
     const message = useMessage();
 
     const loading = ref(false);
     const saving = ref(false);
-    const tableData = ref<TaskItem[]>([]);
+
+    const filter = ref<{
+      programId: number | null;
+    }>({
+      programId: null,
+    });
+
+    const tableData = ref<ActivityItem[]>([]);
+    const expandedRowKeys = ref<(string | number)[]>([]);
 
     const isModalOpen = ref(false);
     const isEditMode = ref(false);
 
-    // ── Year options ─────────────────────────────────────────────────────────
-    const yearOptions = computed(() => {
-      const y = new Date().getFullYear();
-      return [
-        { label: String(y - 1), value: y - 1 },
-        { label: String(y), value: y },
-        { label: String(y + 1), value: y + 1 },
-      ];
-    });
-
-    const filter = ref<{
-      year: number | null;
-    }>({
-      year: new Date().getFullYear(),
-    });
-    // Attachments state
-    const currentEditingTaskId = ref<number | null>(null);
-    // Map taskId -> attachments
-    const attachmentsMap = ref<Record<number, Attachment[]>>({});
-    const uploading = ref(false);
-
-    const auth = getAuthData();
-    if (!auth?.employee?.id) {
-      logout();
-      message.error("Session expired");
-      return null;
-    }
-    var employeeId = auth.employee.id;
-    var employeeName = auth.employee.personName;
-    var orgId = auth.employee.organizationId;
-    // ── Empty form factory ────────────────────────────────────────────────────
-    const emptyForm = (): TaskItem => ({
+    const emptyForm = (): ActivityItem => ({
       id: 0,
-      // program_id: props.programId,
+      program_id: 0,
       name: "",
+      description: "",
+      target: null,
+      satuan: "",
       tanggal_mulai: null,
       tanggal_selesai: null,
-      achievement: "",
-      interpretation: "",
-      analysis: "",
-      followup_plan: "",
-      priority: null,
       status: "planned",
-      progress: 0,
-      notes: null,
       sort_order: null,
-      person_assigned: [employeeId],
     });
 
-    const formData = ref<TaskItem>(emptyForm());
+    const formData = ref<ActivityItem>(emptyForm());
 
-    // ── Load ──────────────────────────────────────────────────────────────────
-    const reload = async () => {
-      loading.value = true;
+    // ── Program options ───────────────────────────────────────────────────
+    const programOptions = ref<ProgramOption[]>([]);
+    const programLoading = ref(false);
+
+    const loadPrograms = async () => {
+      programLoading.value = true;
       try {
         const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/tasks?employee_id=${employeeId}`,
-          { method: "GET" },
-        )) as Response | void;
-        if (!res) throw new Error("Unauthorized");
-        if (!res.ok) throw new Error(`Server error (${res.status})`);
-        const json: any = await res.json();
-        tableData.value = json.data ?? json.Data ?? [];
-
-        // fetch attachments for each task in parallel (non-blocking)
-        const fetches = tableData.value.map(async (t) => {
-          try {
-            const attRes = (await apiFetch(
-              `${Config.UrlBackend}/api/perf/work-program/task/${t.id}/attachments`,
-              { method: "GET" },
-            )) as Response | void;
-            if (!attRes || !attRes.ok) {
-              attachmentsMap.value[t.id] = [];
-              return;
-            }
-            const ajson: any = await attRes.json();
-            attachmentsMap.value[t.id] = ajson.data ?? ajson.Data ?? [];
-          } catch {
-            attachmentsMap.value[t.id] = [];
-          }
-        });
-        await Promise.all(fetches);
-      } catch (e: any) {
-        message.error(e?.message || "Gagal memuat tugas");
-      } finally {
-        loading.value = false;
-      }
-    };
-
-    // ── Attachments API helpers ───────────────────────────────────────────────
-    const loadAttachments = async (taskId: number) => {
-      try {
-        const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/task/${taskId}/attachments`,
-          { method: "GET" },
-        )) as Response | void;
-        if (!res) throw new Error("Unauthorized");
-        if (!res.ok) throw new Error(`Server error (${res.status})`);
-        const json: any = await res.json();
-        attachmentsMap.value[taskId] = json.data ?? json.Data ?? [];
-      } catch (e: any) {
-        attachmentsMap.value[taskId] = [];
-        message.error(e?.message || "Gagal memuat lampiran");
-      }
-    };
-
-    const wprOptions = ref<WprOption[]>([]);
-    const wprLoading = ref(false);
-
-    const loadOptionWorkPrograms = async () => {
-      wprLoading.value = true;
-      try {
-        const res = (await apiFetch(
-          `${Config.UrlBackend}/api/option/work_program/${filter.value.year}`,
-          { method: "GET" },
-        )) as Response | void;
-        if (!res?.ok) return;
-        const json: any = await res.json();
-        const list = json.Data ?? json.data ?? [];
-        wprOptions.value = (list as { id: string; name: string }[]).map(
-          (o) => ({
-            label: o.name,
-            value: o.id,
-          }),
-        );
-      } catch (_) {
-        wprOptions.value = [];
-      } finally {
-        wprLoading.value = false;
-      }
-    };
-
-    // ── Employee options for modal form (Penanggung Jawab) ───────────────────
-    const employeeOptions = ref<{ label: string; value: number }[]>([]);
-    const employeeSearchLoading = ref(false);
-
-    const searchEmployees = async (query: string) => {
-      if (!query || query.trim().length < 2) {
-        employeeOptions.value = [];
-        return;
-      }
-      employeeSearchLoading.value = true;
-      try {
-        const res = (await apiFetch(
-          `${Config.UrlBackend}/api/option/employee?orgId=${orgId}&q=${encodeURIComponent(query.trim())}`,
+          `${Config.UrlBackend}/api/perf/work-program?categoryId=1`,
           { method: "GET" },
         )) as Response | void;
         if (!res?.ok) return;
         const json: any = await res.json();
         const list = json.data ?? json.Data ?? [];
-        employeeOptions.value = (list as { id: number; name?: string }[]).map(
-          (e: any) => ({
-            label: e.name ?? `#${e.id}`,
-            value: e.id,
+        programOptions.value = (list as { id: number; name: string }[]).map(
+          (p) => ({
+            label: p.name ?? `Program #${p.id}`,
+            value: p.id,
           }),
         );
       } catch (_) {
-        employeeOptions.value = [];
+        programOptions.value = [];
       } finally {
-        employeeSearchLoading.value = false;
+        programLoading.value = false;
       }
     };
 
-    const uploadFiles = async (files: FileList | null) => {
-      if (!files || !currentEditingTaskId.value) return;
-      uploading.value = true;
+    // ── Data load ─────────────────────────────────────────────────────────
+    const reload = async () => {
       try {
-        // Support multiple files in one request if backend supports it
-        const fd = new FormData();
-        for (let i = 0; i < files.length; i++) {
-          fd.append("files", files[i], files[i].name);
-        }
+        loading.value = true;
+        const params = new URLSearchParams();
+        if (filter.value.programId)
+          params.set("programId", String(filter.value.programId));
 
         const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/task/${currentEditingTaskId.value}/attachment`,
-          {
-            method: "POST",
-            body: fd,
-          },
+          `${Config.UrlBackend}/api/perf/activity?${params.toString()}`,
+          { method: "GET" },
         )) as Response | void;
 
         if (!res) throw new Error("Unauthorized");
-        if (!res.ok) {
-          const err = await res.json().catch(() => null);
-          throw new Error(err?.message || `Upload failed (${res.status})`);
-        }
+        if (!res.ok) throw new Error(`Server error (${res.status})`);
 
         const json: any = await res.json();
-        const added = json.data ?? json.Data ?? null;
-        // after upload, refresh list for this task
-        await loadAttachments(currentEditingTaskId.value);
-        message.success("Lampiran berhasil diunggah");
+        tableData.value = json.data ?? json.Data ?? [];
       } catch (e: any) {
-        message.error(e?.message || "Gagal mengunggah lampiran");
+        message.error(e?.message || "Gagal memuat kegiatan");
       } finally {
-        uploading.value = false;
+        loading.value = false;
       }
     };
 
-    const deleteAttachment = async (attId: number) => {
-      if (!confirm("Hapus lampiran?")) return;
-      try {
-        const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/task/attachment/${attId}`,
-          { method: "DELETE" },
-        )) as Response | void;
-        if (!res) throw new Error("Unauthorized");
-        if (!res.ok) {
-          const err = await res.json().catch(() => null);
-          throw new Error(err?.message || `Server error (${res.status})`);
-        }
-        // remove from map
-        Object.keys(attachmentsMap.value).forEach((k) => {
-          const key = Number(k);
-          attachmentsMap.value[key] = (attachmentsMap.value[key] ?? []).filter(
-            (a) => a.id !== attId,
-          );
-        });
-        message.success("Lampiran dihapus");
-      } catch (e: any) {
-        message.error(e?.message || "Gagal menghapus lampiran");
-      }
-    };
-
-    // ── Modal open / close ────────────────────────────────────────────────────
+    // ── Modal ─────────────────────────────────────────────────────────────
     const openAddModal = () => {
       isEditMode.value = false;
       formData.value = emptyForm();
-      employeeOptions.value = [
-        {
-          label: employeeName,
-          value: employeeId,
-        },
-      ];
-      currentEditingTaskId.value = null;
       isModalOpen.value = true;
     };
 
-    const openEditModal = (row: TaskItem) => {
+    const openEditModal = (row: ActivityItem) => {
       isEditMode.value = true;
       formData.value = { ...row };
-      currentEditingTaskId.value = row.id;
-      // preload selected into options (dummy label)
-      employeeOptions.value = [
-        ...(row.person_assigned_name ?? []).map((name, i) => ({
-          label: name,
-          value: row.person_assigned?.[i] ?? 0,
-        })),
-      ];
-      // load attachments for this task
-      void loadAttachments(row.id);
       isModalOpen.value = true;
     };
 
     const closeModal = () => {
       isModalOpen.value = false;
-      currentEditingTaskId.value = null;
     };
 
-    // ── Submit ────────────────────────────────────────────────────────────────
     const submitForm = async () => {
       if (!formData.value.name?.trim()) {
-        message.warning("Nama tugas wajib diisi");
+        message.warning("Nama kegiatan wajib diisi");
         return;
       }
-      saving.value = true;
+      if (!formData.value.program_id) {
+        message.warning("Program kerja wajib dipilih");
+        return;
+      }
       try {
+        saving.value = true;
+
         const payload = {
+          program_id: formData.value.program_id,
           name: formData.value.name?.trim(),
+          description: formData.value.description || null,
+          target: formData.value.target ?? null,
+          satuan: formData.value.satuan || null,
           tanggal_mulai: formData.value.tanggal_mulai || null,
           tanggal_selesai: formData.value.tanggal_selesai || null,
-          achievement: formData.value.achievement || null,
-          interpretation: formData.value.interpretation || null,
-          analysis: formData.value.analysis || null,
-          followup_plan: formData.value.followup_plan || null,
-          priority: formData.value.priority || null,
           status: formData.value.status || "planned",
-          progress: formData.value.progress ?? 0,
-          notes: formData.value.notes || null,
-          person_assigned: formData.value.person_assigned ?? [],
-          ...(!isEditMode.value && {
-            created_by: employeeId,
-            program_id: formData.program_id,
-          }),
         };
 
         const url = isEditMode.value
-          ? `${Config.UrlBackend}/api/perf/work-program/task/${formData.value.id}`
-          : `${Config.UrlBackend}/api/perf/work-program/task`;
+          ? `${Config.UrlBackend}/api/perf/activity/${formData.value.id}`
+          : `${Config.UrlBackend}/api/perf/activity`;
 
         const method = isEditMode.value ? "PUT" : "POST";
 
@@ -398,103 +185,102 @@ export default defineComponent({
 
         if (!res) throw new Error("Unauthorized");
         if (!res.ok) {
-          const err = await res.json().catch(() => null);
-          throw new Error(err?.message || `Server error (${res.status})`);
+          const errJson = await res.json().catch(() => null);
+          throw new Error(errJson?.message || `Server error (${res.status})`);
         }
-
-        const json: any = await res.json();
-        const savedTask = json.data ?? json.Data ?? null;
 
         message.success(
-          isEditMode.value ? "Tugas diperbarui" : "Tugas ditambahkan",
+          isEditMode.value ? "Kegiatan diperbarui" : "Kegiatan ditambahkan",
         );
-
-        // After saving, reload table and attachments map
-        await reload();
-        if (isEditMode.value && savedTask && savedTask.id) {
-          await loadAttachments(savedTask.id);
-        }
-
         closeModal();
+        await reload();
       } catch (e: any) {
-        message.error(e?.message || "Gagal menyimpan tugas");
+        message.error(e?.message || "Gagal menyimpan kegiatan");
       } finally {
         saving.value = false;
       }
     };
 
-    // ── Delete ────────────────────────────────────────────────────────────────
-    const deleteRow = async (row: TaskItem) => {
-      if (!confirm(`Hapus tugas "${row.name ?? "-"}"?`)) return;
+    const deleteRow = async (row: ActivityItem) => {
       try {
+        const confirmText = `Hapus kegiatan "${row.name ?? "-"}"?`;
+        if (!confirm(confirmText)) return;
+
         const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/task/${row.id}`,
+          `${Config.UrlBackend}/api/perf/activity/${row.id}`,
           { method: "DELETE" },
         )) as Response | void;
+
         if (!res) throw new Error("Unauthorized");
         if (!res.ok) {
-          const err = await res.json().catch(() => null);
-          throw new Error(err?.message || `Server error (${res.status})`);
+          const errJson = await res.json().catch(() => null);
+          throw new Error(errJson?.message || `Server error (${res.status})`);
         }
-        // cleanup attachments map entry
-        delete attachmentsMap.value[row.id];
-        message.success("Tugas dihapus");
+
+        message.success("Kegiatan dihapus");
         await reload();
       } catch (e: any) {
-        message.error(e?.message || "Gagal menghapus tugas");
+        message.error(e?.message || "Gagal menghapus kegiatan");
       }
     };
 
     const themeOverrides = {
       DataTable: {
-        thColor: "#E6F4EA",
-        tdColor: "#F7FBF8",
-        borderColor: "#B7E1C1",
+        thColor: "#eeeeee",
+        tdColor: "#f5f5f5",
+        borderColor: "#e0e0e0",
       },
     };
-    // ── Columns ───────────────────────────────────────────────────────────────
+
+    // ── Columns ───────────────────────────────────────────────────────────
     const columns = [
       {
-        title: "Nama",
-        key: "name",
-        minWidth: 200,
-        ellipsis: { tooltip: true },
-      },
-      {
-        title: "Uraian",
-        key: "notes",
-        minWidth: 200,
-        ellipsis: { tooltip: true },
-      },
-      {
-        title: "PIC",
-        key: "person_assigned_name",
-        minWidth: 180,
-        render: (row: TaskItem) => {
-          const persons = row.person_assigned_name ?? [];
-
-          if (!Array.isArray(persons) || persons.length === 0) return "—";
-
-          return persons.join(", ");
+        type: "expand" as const,
+        expandable: () => true,
+        renderExpand: (row: ActivityItem) => {
+          return h(TaskPanel, {
+            activityId: row.id,
+          });
         },
       },
-      { title: "Tgl Mulai", key: "tanggal_mulai", width: 110 },
-      { title: "Tgl Selesai", key: "tanggal_selesai", width: 110 },
+      { title: "ID", key: "id", width: 70 },
+      { title: "Nama Kegiatan", key: "name", minWidth: 200 },
       {
-        title: "Prioritas",
-        key: "priority",
-        width: 110,
-        render: (row: TaskItem) =>
-          row.priority
+        title: "Target",
+        key: "target",
+        width: 130,
+        render: (row: ActivityItem) =>
+          row.target != null
+            ? String(row.target) + (row.satuan ? " " + row.satuan : "")
+            : "—",
+      },
+      {
+        title: "Tanggal Mulai",
+        key: "tanggal_mulai",
+        width: 120,
+        render: (row: ActivityItem) => row.tanggal_mulai ?? "—",
+      },
+      {
+        title: "Tanggal Selesai",
+        key: "tanggal_selesai",
+        width: 120,
+        render: (row: ActivityItem) => row.tanggal_selesai ?? "—",
+      },
+      {
+        title: "Status",
+        key: "status",
+        width: 130,
+        render: (row: ActivityItem) =>
+          row.status
             ? h(
                 NTag,
                 {
-                  type: PRIORITY_TYPE[row.priority] ?? "default",
+                  type: STATUS_TYPE[row.status] ?? "default",
                   size: "small",
                   round: true,
                 },
                 {
-                  default: () => PRIORITY_LABEL[row.priority!] ?? row.priority,
+                  default: () => STATUS_LABEL[row.status] ?? row.status,
                 },
               )
             : "—",
@@ -502,9 +288,8 @@ export default defineComponent({
       {
         title: "Aksi",
         key: "actions",
-        width: 200,
-        fixed: "right" as const,
-        render: (row: TaskItem) =>
+        width: 160,
+        render: (row: ActivityItem) =>
           h("div", { style: "display:flex; gap:6px;" }, [
             h(
               NButton,
@@ -513,49 +298,42 @@ export default defineComponent({
             ),
             h(
               NButton,
-              { size: "small", type: "error", onClick: () => deleteRow(row) },
+              {
+                size: "small",
+                type: "error",
+                onClick: () => deleteRow(row),
+              },
               { default: () => "Hapus" },
             ),
           ]),
       },
     ];
 
-    onMounted(() => {
-      loadOptionWorkPrograms();
-      void reload();
+    // ── Lifecycle ────────────────────────────────────────────────────────
+    onMounted(async () => {
+      await loadPrograms();
+      await reload();
     });
 
     return {
       loading,
       saving,
+      filter,
       tableData,
-      themeOverrides,
       columns,
+      expandedRowKeys,
       isModalOpen,
       isEditMode,
       formData,
-
-      filter,
-      yearOptions,
-      wprOptions,
-      wprLoading,
-
-      PRIORITY_OPTIONS,
-      STATUS_OPTIONS,
+      statusOptions: STATUS_OPTIONS,
+      themeOverrides,
+      programOptions,
+      programLoading,
+      reload,
       openAddModal,
+      openEditModal,
       closeModal,
       submitForm,
-      // modal employee search
-      employeeOptions,
-      employeeSearchLoading,
-      searchEmployees,
-      // attachments helpers & state
-      attachmentsMap,
-      loadAttachments,
-      uploadFiles,
-      deleteAttachment,
-      uploading,
-      currentEditingTaskId,
     };
   },
 });

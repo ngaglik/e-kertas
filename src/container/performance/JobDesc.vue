@@ -1,205 +1,142 @@
 <template>
-    <h3>Uraian Tugas</h3>
-    <div class="task-panel">
-        <n-button type="primary" @click="openAddModal"
-            >Tambah Uraian Tugas</n-button
-        >
-        <n-form inline :model="filter" :show-feedback="false">
-            <n-form-item label="Tahun">
-                <n-select
-                    v-model:value="filter.year"
-                    style="width: 120px"
-                    :options="yearOptions"
-                    clearable
-                    placeholder="Semua"
-                />
-            </n-form-item>
-        </n-form>
-        <n-config-provider :theme-overrides="themeOverrides">
-            <n-data-table
-                :columns="columns"
-                :data="tableData"
-                :loading="loading"
-                :scroll-x="1300"
-                size="small"
-                :bordered="true"
-                striped
-            />
-        </n-config-provider>
-        <!-- ── Modal Tambah / Edit Tugas ──────────────────────────────────── -->
-        <n-modal
-            v-model:show="isModalOpen"
-            preset="card"
-            :style="{ width: '860px', maxHeight: '90vh' }"
-            :segmented="{ content: true, footer: true }"
-            :closable="false"
-            :mask-closable="false"
-        >
-            <!-- Custom Header -->
-            <template #header>
-                <div class="modal-header">
-                    <span class="modal-title">
-                        {{ isEditMode ? "✏️ Edit Tugas" : "➕ Tambah Tugas" }}
-                    </span>
-                    <n-button
-                        text
-                        class="modal-close-btn"
-                        @click="closeModal"
-                        title="Tutup"
-                    >
-                        <span style="font-size: 20px; line-height: 1">✕</span>
-                    </n-button>
-                </div>
-            </template>
+    <div>
+        <h3>Uraian tugas</h3>
 
-            <n-scrollbar style="max-height: calc(90vh - 140px)">
-                <div style="padding: 0 4px 8px">
-                    <n-form
-                        :model="formData"
-                        label-width="160"
-                        label-placement="left"
-                    >
-                        <!-- ── Informasi Tugas ────────────────────────────── -->
-                        <n-divider
-                            title-placement="left"
-                            style="margin: 0 0 14px"
-                        >
-                            <n-text depth="3" style="font-size: 12px">
-                                Informasi Tugas
-                            </n-text>
-                        </n-divider>
-                        <n-form-item label="Program kerja">
+        <n-space vertical>
+            <n-space align="center" justify="space-between">
+                <n-space align="center">
+                    <!-- <n-button type="primary" @click="openAddModal"
+                        >Tambah Kegiatan</n-button
+                    > -->
+
+                    <n-form inline :model="filter" :show-feedback="false">
+                        <n-form-item label="Program Kerja">
                             <n-select
-                                v-model:value="formData.program_id"
-                                :options="wprOptions"
-                                :loading="wprLoading"
+                                v-model:value="filter.programId"
+                                :options="programOptions"
+                                :loading="programLoading"
                                 filterable
                                 clearable
-                                style="width: 100%"
-                                placeholder="-pilih-"
+                                style="width: 280px"
+                                placeholder="Semua program..."
                             />
                         </n-form-item>
-                        <n-form-item label="Nama Tugas" :required="true">
-                            <n-input
-                                v-model:value="formData.name"
-                                placeholder="Nama tugas"
-                            />
-                        </n-form-item>
-
-                        <n-grid :cols="2" :x-gap="16">
-                            <n-form-item-gi label="Tanggal Mulai">
-                                <input
-                                    type="date"
-                                    v-model="formData.tanggal_mulai"
-                                    class="date-input"
-                                />
-                            </n-form-item-gi>
-                            <n-form-item-gi label="Tanggal Selesai">
-                                <input
-                                    type="date"
-                                    v-model="formData.tanggal_selesai"
-                                    class="date-input"
-                                />
-                            </n-form-item-gi>
-                        </n-grid>
-                        <n-form-item label="Pelaksana">
-                            <n-select
-                                v-model:value="formData.person_assigned"
-                                :options="employeeOptions"
-                                :loading="employeeSearchLoading"
-                                multiple
-                                filterable
-                                remote
-                                clearable
-                                placeholder="Cari nama pegawai (min. 2 karakter)"
-                                @search="searchEmployees"
-                            />
-                        </n-form-item>
-                        <!-- ── Perencanaan ────────────────────────────────── -->
-                        <n-divider
-                            title-placement="left"
-                            style="margin: 16px 0 14px"
-                        >
-                            <n-text depth="3" style="font-size: 12px">
-                                Perencanaan
-                            </n-text>
-                        </n-divider>
-
-                        <n-grid :cols="3" :x-gap="16">
-                            <n-form-item-gi label="Prioritas">
-                                <n-select
-                                    v-model:value="formData.priority"
-                                    :options="PRIORITY_OPTIONS"
-                                    clearable
-                                    placeholder="Pilih prioritas"
-                                    style="width: 100%"
-                                />
-                            </n-form-item-gi>
-                        </n-grid>
-
-                        <n-form-item label="Catatan">
-                            <n-input
-                                v-model:value="formData.notes"
-                                type="textarea"
-                                :autosize="{ minRows: 2, maxRows: 4 }"
-                                placeholder="Catatan tambahan (opsional)"
-                            />
+                        <n-form-item>
+                            <n-button @click="reload" :loading="loading"
+                                >Tampilkan</n-button
+                            >
                         </n-form-item>
                     </n-form>
-                </div>
-            </n-scrollbar>
-
-            <template #footer>
-                <n-space justify="end">
-                    <n-button @click="closeModal">Tutup</n-button>
-                    <n-button
-                        type="primary"
-                        @click="submitForm"
-                        :loading="saving"
-                    >
-                        {{ isEditMode ? "Simpan" : "Tambah" }}
-                    </n-button>
                 </n-space>
-            </template>
+            </n-space>
+            <n-config-provider :theme-overrides="themeOverrides">
+                <n-data-table
+                    :columns="columns"
+                    :data="tableData"
+                    :loading="loading"
+                    :scroll-x="1200"
+                    :max-height="650"
+                    :row-key="(row: any) => row.id"
+                    v-model:expanded-row-keys="expandedRowKeys"
+                    class="activity-table"
+                />
+            </n-config-provider>
+        </n-space>
+
+        <n-modal
+            v-model:show="isModalOpen"
+            :title="isEditMode ? 'Edit Uraian Tugas' : 'Tambah Uraian Tugas'"
+            preset="dialog"
+            :style="{ width: '640px' }"
+        >
+            <n-form :model="formData" label-width="160">
+                <n-form-item label="Program Kerja" :required="true">
+                    <n-select
+                        v-model:value="formData.program_id"
+                        :options="programOptions"
+                        :loading="programLoading"
+                        filterable
+                        placeholder="Pilih Jabatan"
+                    />
+                </n-form-item>
+                <n-form-item label="Nama Uraian Tugas" :required="true">
+                    <n-input
+                        v-model:value="formData.name"
+                        placeholder="Nama Uraian Tugas"
+                    />
+                </n-form-item>
+                <n-form-item label="Deskripsi">
+                    <n-input
+                        v-model:value="formData.description"
+                        type="textarea"
+                        :autosize="{ minRows: 2, maxRows: 5 }"
+                        placeholder="Deskripsi Uraian Tugas"
+                    />
+                </n-form-item>
+                <n-grid :cols="2" :x-gap="16">
+                    <n-form-item-gi label="Target">
+                        <n-input-number
+                            v-model:value="formData.target"
+                            :min="0"
+                            clearable
+                            placeholder="Target"
+                            style="width: 100%"
+                        />
+                    </n-form-item-gi>
+                    <n-form-item-gi label="Satuan">
+                        <n-input
+                            v-model:value="formData.satuan"
+                            placeholder="Satuan (mis: kali, dokumen)"
+                        />
+                    </n-form-item-gi>
+                </n-grid>
+                <n-grid :cols="2" :x-gap="16">
+                    <n-form-item-gi label="Tanggal Mulai">
+                        <input
+                            type="date"
+                            v-model="formData.tanggal_mulai"
+                            class="date-input"
+                        />
+                    </n-form-item-gi>
+                    <n-form-item-gi label="Tanggal Selesai">
+                        <input
+                            type="date"
+                            v-model="formData.tanggal_selesai"
+                            class="date-input"
+                        />
+                    </n-form-item-gi>
+                </n-grid>
+                <n-form-item label="Status">
+                    <n-select
+                        v-model:value="formData.status"
+                        :options="statusOptions"
+                        clearable
+                    />
+                </n-form-item>
+            </n-form>
+
+            <n-space justify="end">
+                <n-button @click="closeModal">Batal</n-button>
+                <n-button type="primary" @click="submitForm" :loading="saving">
+                    {{ isEditMode ? "Simpan" : "Tambah" }}
+                </n-button>
+            </n-space>
         </n-modal>
     </div>
 </template>
 
-<script src="./JobDesc.ts" />
+<script src="./Activity.ts" />
 
 <style scoped>
-.task-panel {
-    padding: 14px 24px 18px;
-    background: #f7f8fa;
-    border-top: 2px solid #e0e3eb;
+/* Sembunyikan tombol expand panah bawaan Naive UI */
+:deep(.activity-table .n-data-table-expand-trigger) {
+    display: none !important;
 }
-
-/* ── Modal Header ──────────────────────────────────────────────────────────── */
-.modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
+:deep(.activity-table td.n-data-table-td--expand) {
+    width: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
 }
-
-.modal-title {
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.modal-close-btn {
-    flex-shrink: 0;
-    color: var(--n-text-color, #333);
-    opacity: 0.55;
-    transition: opacity 0.15s ease;
-    padding: 2px 4px;
-}
-
-.modal-close-btn:hover {
-    opacity: 1;
-}
-
-/* ── Native Date Input ─────────────────────────────────────────────────────── */
 .date-input {
     width: 100%;
     height: 34px;
@@ -213,17 +150,14 @@
     box-sizing: border-box;
     transition: border-color 0.2s ease;
 }
-
 .date-input:focus {
     border-color: var(--n-primary-color, #18a058);
     box-shadow: 0 0 0 2px rgba(24, 160, 88, 0.15);
 }
-
 .date-input::-webkit-calendar-picker-indicator {
     cursor: pointer;
     opacity: 0.6;
 }
-
 .date-input::-webkit-calendar-picker-indicator:hover {
     opacity: 1;
 }

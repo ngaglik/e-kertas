@@ -3,7 +3,7 @@ import { useMessage, NButton } from "naive-ui";
 import { apiFetch } from "@/services/apiClient";
 import { Config } from "@/constant/config";
 import { getAuthData } from "@/services/authService";
-import TaskPanel from "./TaskPanel.vue";
+import ActivityList from "./ActivityList.vue";
 
 type WorkProgram = {
   id: number;
@@ -115,8 +115,8 @@ export default defineComponent({
     // ── Expand rows ──────────────────────────────────────────────────────────
     const expandedRowKeys = ref<(string | number)[]>([]);
 
-    // Map programId -> TaskPanel component proxy
-    const taskPanelRefs = new Map<number, any>();
+    // Map programId -> ActivityList component proxy
+    const activityListRefs = new Map<number, any>();
 
     // ── Year options ─────────────────────────────────────────────────────────
     const yearOptions = computed(() => {
@@ -149,7 +149,7 @@ export default defineComponent({
         const json: any = await res.json();
         tableData.value = json.data ?? json.Data ?? [];
       } catch (e: any) {
-        message.error(e?.message || "Gagal memuat program kerja");
+        message.error(e?.message || "Gagal memuat jabatan");
       } finally {
         loading.value = false;
       }
@@ -212,12 +212,12 @@ export default defineComponent({
         }
 
         message.success(
-          isEditMode.value ? "Program diperbarui" : "Program ditambahkan",
+          isEditMode.value ? "Jabatan diperbarui" : "Jabatan ditambahkan",
         );
         closeModal();
         await reload();
       } catch (e: any) {
-        message.error(e?.message || "Gagal menyimpan program kerja");
+        message.error(e?.message || "Gagal menyimpan jabatan");
       } finally {
         saving.value = false;
       }
@@ -225,7 +225,7 @@ export default defineComponent({
 
     const deleteRow = async (row: WorkProgram) => {
       try {
-        const confirmText = `Hapus program "${row.name ?? "-"}"?\Tugas di dalamnya juga akan terhapus.`;
+        const confirmText = `Hapus jabatan "${row.name ?? "-"}"?\nKegiatan di dalamnya juga akan terhapus.`;
         if (!confirm(confirmText)) return;
 
         const res = (await apiFetch(
@@ -239,10 +239,10 @@ export default defineComponent({
           throw new Error(errJson?.message || `Server error (${res.status})`);
         }
 
-        message.success("Program dihapus");
+        message.success("Jabatan dihapus");
         await reload();
       } catch (e: any) {
-        message.error(e?.message || "Gagal menghapus program");
+        message.error(e?.message || "Gagal menghapus jabatan");
       }
     };
 
@@ -260,13 +260,13 @@ export default defineComponent({
         expandable: () => true,
         renderExpand: (row: WorkProgram) => {
           const id = Number(row.id);
-          return h(TaskPanel, {
+          return h(ActivityList, {
             programId: id,
             onVnodeMounted: (vnode: any) => {
-              taskPanelRefs.set(id, vnode.component?.proxy);
+              activityListRefs.set(id, vnode.component?.proxy);
             },
             onVnodeBeforeUnmount: () => {
-              taskPanelRefs.delete(id);
+              activityListRefs.delete(id);
             },
           });
         },
@@ -308,7 +308,7 @@ export default defineComponent({
                 {
                   size: "small",
                   type: "primary",
-                  title: isExpanded ? "Sembunyikan tugas" : "Tampilkan tugas",
+                  title: isExpanded ? "Sembunyikan kegiatan" : "Tampilkan kegiatan",
                   onClick: () => {
                     if (isExpanded) {
                       expandedRowKeys.value = expandedRowKeys.value.filter(
@@ -321,7 +321,7 @@ export default defineComponent({
                 },
                 {
                   default: () =>
-                    isExpanded ? "▲ Sembunyikan tugas" : "▼ Tampilkan tugas",
+                    isExpanded ? "▲ Sembunyikan kegiatan" : "▼ Tampilkan kegiatan",
                 },
               ),
               h(

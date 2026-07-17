@@ -21,7 +21,7 @@ import { Config } from "@/constant/config";
 
 type TaskItem = {
   id: number;
-  program_id: number | null;
+  activity_id: number | null;
   name: string | null;
   tanggal_mulai: string | null;
   tanggal_selesai: string | null;
@@ -139,7 +139,7 @@ export default defineComponent({
     // ── Empty form factory ────────────────────────────────────────────────────
     const emptyForm = (): TaskItem => ({
       id: 0,
-      program_id: null,
+      activity_id: null,
       name: "",
       tanggal_mulai: null,
       tanggal_selesai: null,
@@ -213,29 +213,29 @@ export default defineComponent({
       }
     };
 
-    const wprOptions = ref<WprOption[]>([]);
-    const wprLoading = ref(false);
+    const activityOptions = ref<WprOption[]>([]);
+    const activityLoading = ref(false);
 
-    const loadOptionWorkPrograms = async () => {
-      wprLoading.value = true;
+    const loadOptionActivities = async () => {
+      activityLoading.value = true;
       try {
         const res = (await apiFetch(
-          `${Config.UrlBackend}/api/option/work_program/${filter.value.year}`,
+          `${Config.UrlBackend}/api/perf/activity`,
           { method: "GET" },
         )) as Response | void;
         if (!res?.ok) return;
         const json: any = await res.json();
-        const list = json.Data ?? json.data ?? [];
-        wprOptions.value = (list as { id: string; name: string }[]).map(
+        const list = json.data ?? json.Data ?? [];
+        activityOptions.value = (list as { id: number; name: string }[]).map(
           (o) => ({
-            label: o.name,
+            label: o.name ?? `Kegiatan #${o.id}`,
             value: o.id,
           }),
         );
       } catch (_) {
-        wprOptions.value = [];
+        activityOptions.value = [];
       } finally {
-        wprLoading.value = false;
+        activityLoading.value = false;
       }
     };
 
@@ -389,7 +389,7 @@ export default defineComponent({
           person_assigned: formData.value.person_assigned ?? [],
           ...(!isEditMode.value && {
             created_by: employeeId,
-            program_id: formData.value.program_id,
+            activity_id: formData.value.activity_id,
           }),
         };
 
@@ -610,13 +610,13 @@ export default defineComponent({
     watch(
       () => filter.value.year,
       () => {
-        loadOptionWorkPrograms();
+        loadOptionActivities();
         void reload();
       },
     );
 
     onMounted(() => {
-      loadOptionWorkPrograms();
+      loadOptionActivities();
       void reload();
     });
 
@@ -632,8 +632,8 @@ export default defineComponent({
 
       filter,
       yearOptions,
-      wprOptions,
-      wprLoading,
+      activityOptions,
+      activityLoading,
 
       PRIORITY_OPTIONS,
       STATUS_OPTIONS,

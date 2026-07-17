@@ -217,7 +217,7 @@
                 <!-- Bar Chart -->
                 <n-card
                     class="chart-card chart-card--wide"
-                    title="Progres per Program Kerja"
+                    title="Progres Bulanan (per Program Kerja)"
                 >
                     <div v-if="barChartData.length === 0" class="chart-empty">
                         <n-empty description="Belum ada data program kerja" />
@@ -234,14 +234,14 @@
                                 </template>
                                 <div style="max-width: 260px">
                                     <div>
-                                        <strong>{{ item.fullName }}</strong>
-                                    </div>
-                                    <div>
-                                        Penanggung Jawab: {{ item.responsible }}
+                                        <strong>Bulan {{ item.name }}</strong>
                                     </div>
                                     <div>
                                         Selesai: {{ item.doneTasks }} /
                                         {{ item.totalTasks }} tugas
+                                    </div>
+                                    <div>
+                                        Rata-rata progres: {{ item.progress }}%
                                     </div>
                                 </div>
                             </n-tooltip>

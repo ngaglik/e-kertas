@@ -13,7 +13,7 @@ import { Config } from "@/constant/config";
 
 type TaskItem = {
   id: number;
-  program_id: number | null;
+  activity_id: number | null;
   name: string | null;
   tanggal_mulai: string | null;
   tanggal_selesai: string | null;
@@ -28,6 +28,8 @@ type TaskItem = {
   sort_order: number | null;
   person_assigned?: number[];
   person_responsible_name?: string[] | null;
+  target?: number | null;
+  satuan?: string | null;
 };
 
 type Attachment = {
@@ -84,7 +86,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default defineComponent({
   name: "TaskPanel",
   props: {
-    programId: { type: Number, required: true },
+    activityId: { type: Number, required: true },
   },
   setup(props) {
     const message = useMessage();
@@ -113,7 +115,7 @@ export default defineComponent({
     // ── Empty form factory ────────────────────────────────────────────────────
     const emptyForm = (): TaskItem => ({
       id: 0,
-      program_id: props.programId,
+      activity_id: props.activityId,
       name: "",
       tanggal_mulai: null,
       tanggal_selesai: null,
@@ -127,6 +129,8 @@ export default defineComponent({
       notes: null,
       sort_order: null,
       person_assigned: [],
+      target: null,
+      satuan: null,
     });
 
     const formData = ref<TaskItem>(emptyForm());
@@ -136,7 +140,7 @@ export default defineComponent({
       loading.value = true;
       try {
         const res = (await apiFetch(
-          `${Config.UrlBackend}/api/perf/work-program/tasks?program_id=${props.programId}`,
+          `${Config.UrlBackend}/api/perf/work-program/tasks?activity_id=${props.activityId}`,
           { method: "GET" },
         )) as Response | void;
         if (!res) throw new Error("Unauthorized");
@@ -316,7 +320,7 @@ export default defineComponent({
       saving.value = true;
       try {
         const payload = {
-          program_id: props.programId,
+          activity_id: props.activityId,
           name: formData.value.name?.trim(),
           tanggal_mulai: formData.value.tanggal_mulai || null,
           tanggal_selesai: formData.value.tanggal_selesai || null,
@@ -329,6 +333,8 @@ export default defineComponent({
           progress: formData.value.progress ?? 0,
           notes: formData.value.notes || null,
           person_assigned: formData.value.person_assigned ?? [],
+          target: formData.value.target ?? null,
+          satuan: formData.value.satuan || null,
           ...(!isEditMode.value && { created_by: employeeId }),
         };
 
@@ -422,6 +428,15 @@ export default defineComponent({
       },
       { title: "Tgl Mulai", key: "tanggal_mulai", width: 110 },
       { title: "Tgl Selesai", key: "tanggal_selesai", width: 110 },
+      {
+        title: "Target",
+        key: "target",
+        width: 100,
+        render: (row: TaskItem) =>
+          row.target != null
+            ? String(row.target) + (row.satuan ? " " + row.satuan : "")
+            : "—",
+      },
       {
         title: "Prioritas",
         key: "priority",

@@ -117,6 +117,21 @@
                                     style="width: 100%"
                                 />
                             </n-form-item-gi>
+                            <n-form-item-gi label="Target">
+                                <n-input-number
+                                    v-model:value="formData.target"
+                                    :min="0"
+                                    clearable
+                                    placeholder="Target"
+                                    style="width: 100%"
+                                />
+                            </n-form-item-gi>
+                            <n-form-item-gi label="Satuan">
+                                <n-input
+                                    v-model:value="formData.satuan"
+                                    placeholder="Satuan (mis: orang, dokumen)"
+                                />
+                            </n-form-item-gi>
                         </n-grid>
 
                         <n-form-item label="Catatan">

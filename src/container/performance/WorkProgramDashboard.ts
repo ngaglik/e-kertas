@@ -21,6 +21,14 @@ type ProgramProgressDto = {
   personResponsibleName: string | null;
 };
 
+type MonthlyProgressDto = {
+  month: number;
+  monthLabel: string;
+  totalTasks: number;
+  doneTasks: number;
+  avgProgress: number;
+};
+
 type UpcomingTaskDto = {
   id: number;
   programId: number | null;
@@ -54,6 +62,7 @@ type DashboardData = {
   programProgress: ProgramProgressDto[];
   upcomingTasks: UpcomingTaskDto[];
   programStatusSummary: ProgramStatusSummaryDto[];
+  monthlyProgress: MonthlyProgressDto[];
 };
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -214,23 +223,20 @@ export default defineComponent({
         .filter((s) => s.value > 0);
     });
 
-    // Bar chart for program progress
+    // Bar chart for monthly progress
     const barChartData = computed(() => {
       if (!dashboard.value) return [];
-      return dashboard.value.programProgress.slice(0, 8).map((p) => ({
-        name:
-          p.name && p.name.length > 28
-            ? p.name.slice(0, 28) + "…"
-            : (p.name ?? "–"),
-        fullName: p.name ?? "–",
-        progress: Math.round(p.avgProgress),
-        totalTasks: p.totalTasks,
-        doneTasks: p.doneTasks,
-        responsible: p.personResponsibleName ?? "–",
+      return dashboard.value.monthlyProgress.map((m) => ({
+        name: m.monthLabel ?? "",
+        fullName: m.monthLabel ?? "",
+        progress: Math.round(m.avgProgress),
+        totalTasks: m.totalTasks,
+        doneTasks: m.doneTasks,
+        responsible: "",
         color:
-          p.avgProgress >= 75
+          m.avgProgress >= 75
             ? "#22c55e"
-            : p.avgProgress >= 40
+            : m.avgProgress >= 40
               ? "#3b82f6"
               : "#f59e0b",
       }));
